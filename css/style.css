@@ -182,6 +182,14 @@ textarea {
 #netz {
   color: #785029;
 }
-#map .leaflet-pane.leaflet-radnetzPane-pane[style*="pointer-events: none"] * {
+#map .leaflet-pane.leaflet-radnetz-pane[style*="pointer-events: none"] * {
   pointer-events: none !important;
+}
+#abschnitt:not(:empty), .item .abschnitt {
+  background: #e2eee8;
+  border-left: 4px solid #106758;
+  padding: 9px 12px;
+  margin: 10px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }

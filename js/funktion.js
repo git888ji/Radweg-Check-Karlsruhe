@@ -17,6 +17,51 @@ function esc(text) {
 
 const el = (id) => document.getElementById(id);
 const layer = L.layerGroup().addTo(map);
+const hervorhebung = L.layerGroup().addTo(map);
+let naechsterAbschnitt;
+let netzStatus = "Radnetz wird geladen …";
+
+function zuordnen(pos, feld) {
+  hervorhebung.clearLayers();
+  if (!naechsterAbschnitt) {
+    feld.textContent = netzStatus;
+    return;
+  }
+  const treffer = naechsterAbschnitt(pos);
+  if (!treffer) {
+    feld.textContent =
+      "Kein Radnetzabschnitt im Umkreis von " + RadnetzSuche.radius + " m.";
+    return;
+  }
+  const { strasse, abschnitt_name, wegart } = treffer.properties;
+  const name = strasse || abschnitt_name || "Abschnitt ohne Namen";
+  feld.textContent =
+    "Nächster Abschnitt im Radnetz · " +
+    name +
+    (wegart ? " · " + wegart : "") +
+    " · " +
+    Math.round(treffer.meter) +
+    " m entfernt";
+  if (!map.hasLayer(radnetzLayer)) return;
+  const stil = { color: "#103934", interactive: false };
+  L.polyline(treffer.linie, { ...stil, weight: 7 }).addTo(hervorhebung);
+  L.polyline([pos, treffer.lot], { ...stil, dashArray: "3 5" }).addTo(
+    hervorhebung,
+  );
+  L.circleMarker(treffer.lot, {
+    ...stil,
+    radius: 5,
+    fillColor: "white",
+    fillOpacity: 1,
+  }).addTo(hervorhebung);
+  hervorhebung.eachLayer((l) => l.bringToBack());
+}
+
+function aktualisiereZuordnung() {
+  if (punkt) zuordnen(punkt, el("abschnitt"));
+  else if (aktivesPopup) zuordnen(aktivesPopup.pos, aktivesPopup.feld);
+}
+let aktivesPopup = null;
 const auswahl = L.layerGroup().addTo(map);
 let daten = [],
   punkt = null,
@@ -96,7 +141,20 @@ function anzeigen() {
         toggle.disabled = false;
       }
     };
-    popup.append(toggle);
+    const feld = document.createElement("div");
+    feld.className = "abschnitt";
+    popup.append(feld, toggle);
+    marker.on("popupopen", () => {
+      aktivesPopup = { pos, feld };
+      zuordnen(pos, feld);
+      marker.getPopup().update();
+    });
+    marker.on("popupclose", () => {
+      if (aktivesPopup?.feld !== feld) return;
+      aktivesPopup = null;
+      hervorhebung.clearLayers();
+    });
+    marker.meldungId = p.id;
     marker.bindPopup(popup);
     row.onclick = () => {
       map.setView(pos, 17);
@@ -122,6 +180,8 @@ async function laden() {
 function formular(aktiv) {
   suche++;
   punkt = null;
+  hervorhebung.clearLayers();
+  el("abschnitt").textContent = "";
   auswahl.clearLayers();
   map.closePopup();
   el("overview").hidden = aktiv;
@@ -167,7 +227,10 @@ async function pruefen() {
         el("cat").value = el("status").value = "";
         anzeigen();
         map.setView(pos, 18);
-        L.popup().setLatLng(pos).setContent(karteEintrag(f)).openOn(map);
+        const marker = layer
+          .getLayers()
+          .find((m) => m.meldungId === f.properties.id);
+        marker?.openPopup();
       };
       el("near").append(btn);
     }
@@ -191,6 +254,7 @@ map.on("click", (e) => {
   map.setView(punkt, Math.max(map.getZoom(), 17));
   el("where").textContent =
     "Standort gewählt. Zum Verschieben erneut auf die Karte klicken.";
+  zuordnen(punkt, el("abschnitt"));
   pruefen();
 });
 el("form").onsubmit = async (e) => {
@@ -304,6 +368,10 @@ function ladeRadnetzLayer(daten) {
     },
   }).addTo(map);
 
+  naechsterAbschnitt = RadnetzSuche.vorbereiten(daten.features);
+  map.on("overlayadd overlayremove", aktualisiereZuordnung);
+  aktualisiereZuordnung();
+
   // Ein- und ausschaltbar
   L.control
     .layers(null, { Radnetz: radnetzLayer }, { collapsed: false })
@@ -316,6 +384,9 @@ function ladeRadnetzLayer(daten) {
 ladeRadnetz()
   .then(ladeRadnetzLayer)
   .catch(() => {
+    netzStatus =
+      "Keine Zuordnung möglich. Der gewählte Standort bleibt erhalten.";
+    aktualisiereZuordnung();
     el("netz").textContent =
       "Das städtische Radnetz ist gerade nicht verfügbar.";
   });

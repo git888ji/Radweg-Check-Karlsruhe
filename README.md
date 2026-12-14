@@ -25,3 +25,11 @@ Melde ein Schlagloch. Öffne den Eintrag über die Liste und wähle anschließen
 - GET api/meldungen.php liefert GeoJSON in der Reihenfolge Länge, Breite. Mit kategorie, lat und lng berechnet MariaDB die Luftlinie per Haversine-Formel. Der Radius ist ein Hinweis auf mögliche Duplikate. Parallele Radwege können innerhalb desselben Kreises liegen.
 - POST nimmt lat, lng, kategorie und beschreibung entgegen. PATCH setzt für eine id den status auf neu oder behoben. Beide liefern das gespeicherte Feature.
 - Die Koordinatenprüfung nutzt den Kartenausschnitt, keine exakte Stadtgrenze. Das Radnetz ist eine zuschaltbare Anzeige.
+
+## Zuordnung zum Radnetz
+
+Beim Setzen eines Meldepunkts und beim Öffnen einer Meldung sucht die Karte im geladenen Karlsruher Radnetz den nächsten Linienabschnitt bis 30 m. Sie zeigt den Abstand, den Namen und die Wegart, soweit diese vorliegen. Bei eingeblendetem Netz markiert sie das Segment und den nächstgelegenen Punkt. An Kreuzungen und parallelen Wegen ist die Zuordnung eine Näherung. Das Radnetz enthält auch Straßen im Mischverkehr.
+
+Die Funktion in `js/radnetz.js` zerlegt LineString und MultiLineString in Segmente. Sie filtert räumlich vor, rechnet lokal in Meter um und bestimmt für jedes Kandidatensegment den kürzesten Abstand zum Klick. Gespeichert wird der ursprüngliche Standort. Die Zuordnung wird beim Öffnen neu berechnet und kann sich mit den städtischen Daten ändern. Bei einem Ausfall des Netzdienstes bleibt das Melden möglich. Die separate Umkreissuche prüft weiterhin die ursprüngliche Position.
+
+Geometrietests mit Node.js aus dem Projektordner ausführen: `node --test tests/radnetz.test.cjs`.
