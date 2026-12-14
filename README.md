@@ -1,2 +1,27 @@
-# Radweg-Check-Karlsruhe
-Webkarte, auf der Probleme auf Karlsruher Radwegen gemeldet und übersichtlich dargestellt werden. Zu jeder Meldung können der genaue Standort, eine Kategorie wie Hindernis, eine kurze Beschreibung und das Meldedatum gespeichert werden. Die Daten werden über eine eigene REST-API in einer PostgreSQL-Datenbank gespeichert.
+# Radweg-Check Karlsruhe
+
+Auf der Leaflet-Karte lassen sich Probleme melden, filtern, als behoben markieren und wieder öffnen. Die Liste zeigt dieselben Meldungen wie die Karte. Der Gesamtzähler bezieht sich auf alle gespeicherten Meldungen.
+
+## Auf dem Mac ausprobieren
+
+Entpacke das ZIP und öffne index.html im Browser. Die lokale Demo startet mit drei erfundenen Meldungen. Änderungen speichert der Browser lokal. Die Hintergrundkarte und das Karlsruher Radnetz benötigen Internet. Falls der Browser den Dateispeicher blockiert, starte die Seite mit VS Code Live Server und ergänze in der Adresse hinter index.html ein ?demo.
+
+## Mit der Datenbank arbeiten
+
+1. Installiere XAMPP für macOS von https://www.apachefriends.org/ und starte Apache und MySQL im XAMPP Manager.
+2. Kopiere den Projektordner als radweg-check in das htdocs-Verzeichnis deiner Installation. Bei der nativen Installation ist das üblicherweise /Applications/XAMPP/xamppfiles/htdocs/. Die index.html liegt direkt in radweg-check.
+3. Öffne http://localhost/phpmyadmin/ und importiere spl/schema.sql über „Importieren“. Das Skript erstellt radweg_check und die Tabelle meldung. Bestehende Meldungen bleiben erhalten.
+4. Die lokale Beispielkonfiguration nutzt 127.0.0.1 und den XAMPP-Standardzugang. Bei abweichenden Einstellungen kopiere api/config.example.php nach api/config.php und passe die Kopie an. Diese Datei bleibt lokal. PHP benötigt pdo_mysql und mbstring.
+5. Öffne http://localhost/radweg-check/api/meldungen.php. Bei einer frischen Datenbank sollte eine FeatureCollection mit leerer Liste erscheinen. Öffne dann http://localhost/radweg-check/ und prüfe, dass oben „Projektbetrieb“ steht. Eine neue Meldung sollte nach dem Neuladen auch in phpMyAdmin sichtbar sein.
+
+GitHub synchronisiert den Code. Jeder lokale Datenbankserver hat eigene Daten. Der Prototyp ist für die lokale Vorführung gedacht. Wer Zugriff auf die API hat, kann den Status ändern.
+
+## Demo und Technik
+
+Melde ein Schlagloch. Öffne den Eintrag über die Liste und wähle anschließend „Problem melden“. Klicke wenige Meter neben die alte Position. Offene Meldungen gleicher Kategorie in bis zu 30 Metern Entfernung erscheinen als Vorschläge. Bei zwei verschiedenen Schäden darf man separat speichern. Wechsle die Kategorie oder markiere den ersten Schaden als behoben und wiederhole die Suche.
+
+- js/karte.js initialisiert Leaflet mit OpenStreetMap. Das optionale Radnetz der Stadt Karlsruhe (CC BY 4.0) kommt per WFS über die URL in js/api.js.
+- js/funktion.js verbindet Karte, Formular und Liste. js/api.js trennt die Browserdemo von der PHP-API.
+- GET api/meldungen.php liefert GeoJSON in der Reihenfolge Länge, Breite. Mit kategorie, lat und lng berechnet MariaDB die Luftlinie per Haversine-Formel. Der Radius ist ein Hinweis auf mögliche Duplikate. Parallele Radwege können innerhalb desselben Kreises liegen.
+- POST nimmt lat, lng, kategorie und beschreibung entgegen. PATCH setzt für eine id den status auf neu oder behoben. Beide liefern das gespeicherte Feature.
+- Die Koordinatenprüfung nutzt den Kartenausschnitt, keine exakte Stadtgrenze. Das Radnetz ist eine zuschaltbare Anzeige.
