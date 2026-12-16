@@ -1,9 +1,10 @@
 <?php
 // REST-Endpunkt: GET = alle Meldungen als GeoJSON, POST = neue Meldung anlegen
-require __DIR__ . '/config.php';
+require is_file(__DIR__.'/config.php') ? __DIR__.'/config.php' : __DIR__.'/config.example.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
+header('Cache-Control: no-store');
 const KATEGORIEN = ['schlagloch', 'hindernis', 'gefahr', 'sonstiges'];
 
 // Grenzen wie in karte.js (Karlsruhe und Umgebung)
@@ -59,6 +60,22 @@ try {
             $params[] = $_GET['kategorie'];
         }
 
+        // Kugeldistanz in Metern. Nur offene Meldungen derselben Kategorie vergleichen.
+        if (isset($_GET['lat']) || isset($_GET['lng'])) {
+            $lat = $_GET['lat'] ?? null;
+            $lng = $_GET['lng'] ?? null;
+            if (!isset($_GET['kategorie']) || !is_numeric($lat) || !is_numeric($lng)
+                || $lat < LAT_MIN || $lat > LAT_MAX || $lng < LNG_MIN || $lng > LNG_MAX) {
+                fehler(400, 'Standort oder Kategorie fehlt oder ist ungültig.');
+            }
+            $sql .= " AND status = 'neu' AND
+                2 * 6371000 * ASIN(SQRT(LEAST(1,
+                    POW(SIN(RADIANS(lat - ?) / 2), 2)
+                    + COS(RADIANS(?)) * COS(RADIANS(lat))
+                    * POW(SIN(RADIANS(lng - ?) / 2), 2)
+                ))) <= 30";
+            array_push($params, $lat, $lat, $lng);
+        }
         $stmt = $db->prepare($sql . " ORDER BY id");
         $stmt->execute($params);
 
@@ -78,6 +95,9 @@ try {
         $lat = $in['lat'] ?? null;
         $lng = $in['lng'] ?? null;
         $kategorie = $in['kategorie'] ?? '';
+        if (!is_string($in['beschreibung'] ?? null) || trim($in['beschreibung']) === '') {
+            fehler(400, 'Bitte eine Beschreibung eingeben.');
+        }
         $beschreibung = trim((string)($in['beschreibung'] ?? ''));
 
         if (!is_numeric($lat) || !is_numeric($lng)) {
@@ -107,6 +127,22 @@ try {
         $stmt->execute([$id]);
 
         antwort(201, ['status' => 'OK', 'meldung' => zuFeature($stmt->fetch())]);
+    }
+
+    if ($methode === 'PATCH') {
+        $in = json_decode(file_get_contents('php://input'), true);
+        $id = $in['id'] ?? null;
+        $status = $in['status'] ?? null;
+        if (!is_int($id) || $id < 1 || !in_array($status, ['neu','behoben'], true)) {
+            fehler(400, 'Ungültige ID oder Status.');
+        }
+        $stmt = $db->prepare('UPDATE meldung SET status = ? WHERE id = ?');
+        $stmt->execute([$status, $id]);
+        $stmt = $db->prepare(SELECT_SQL . ' WHERE id = ?');
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+        if (!$row) fehler(404, 'Meldung nicht gefunden.');
+        antwort(200, ['status'=>'OK', 'meldung'=>zuFeature($row)]);
     }
 
     fehler(405, 'Methode nicht erlaubt');

@@ -1,29 +1,95 @@
-<!DOCTYPE html>
-<html lang='de'>
-    <head>
-        <meta charset='utf-8'>
-        <meta name='viewport' content='width=device-width, initial-scale=1'>
-        <title>Radweg-Check Karlsruhe</title>
-        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-            integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-            crossorigin=""/>
-	 
-        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-            crossorigin=""></script>
-        <link rel="stylesheet" href="css/style.css">
-    </head>
-    <body>
-        <h2>Radweg-Check Karlsruhe</h2>
-        <label>Kategorie filtern:
-            <select id="filterSelect"></select>
-        </label>
-        <p class="hinweis">Klicke auf die Karte, um ein Problem zu melden.</p>
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Radweg-Check Karlsruhe</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
 
-        <div id="map"></div>
-
-        <script src="js/karte.js"></script>
-        <script src="js/api.js"></script>
-        <script src="js/funktion.js"></script>
-    </body>
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header>
+      <strong>Radweg<span>Check</span></strong
+      ><b>Karlsruhe</b><small id="mode"></small>
+    </header>
+    <main>
+      <aside>
+        <nav id="ansichten" aria-label="Kartenansicht">
+          <button id="meldungenTab" aria-pressed="true">Meldungen</button>
+          <button id="analyseTab" aria-pressed="false">Analyse</button>
+        </nav>
+        <section id="analyse" hidden>
+          <h1>Hotspots</h1>
+          <label class="muster"><input type="checkbox" id="muster"> Beispieldaten anzeigen</label>
+          <div id="ergebnis"></div>
+          <details class="methode">
+            <summary>Wie entstehen Hotspots?</summary>
+            <p>Wir zählen für jede offene Meldung alle offenen Meldungen bis 100 m Luftlinie, einschließlich der Meldung selbst. Den dichtesten Kreis wählen wir zuerst. Bei Gleichstand gewinnt die kleinste ID.</p>
+            <p>Seine Meldungen zählen wir für weitere Kreise nicht mehr mit. Wir wiederholen das, bis kein Kreis mehr mindestens drei Meldungen enthält. Kreise können sich überschneiden.</p>
+            <p>Die Schwellen sind für dieses Projekt gewählt. Meldehäufigkeit hängt auch von Nutzung und Meldeverhalten ab. Sie misst kein Unfallrisiko.</p>
+          </details>
+        </section>
+        <section id="overview">
+          <h1>Meldungen</h1>
+          <button id="new" class="primary">＋ Problem melden</button>
+          <div class="filters">
+            <label
+              >Kategorie<select id="cat">
+                <option value="">Alle Kategorien</option>
+              </select></label
+            >
+            <label
+              >Status<select id="status">
+                <option value="">Alle</option>
+                <option value="neu">Offen</option>
+                <option value="behoben">Behoben</option>
+              </select></label
+            >
+          </div>
+          <div id="stats"></div>
+          <p id="count"></p>
+          <div id="list"></div>
+        </section>
+        <form hidden id="form">
+          <h1>Problem melden</h1>
+          <p id="where">Wähle die Stelle auf der Karte aus.</p>
+          <div id="abschnitt" role="status"></div>
+          <label>Kategorie<select id="kind"></select></label>
+          <div id="near" aria-live="polite"></div>
+          <label
+            >Beschreibung<textarea
+              id="description"
+              rows="4"
+              required
+              maxlength="500"
+              placeholder="Was ist dir aufgefallen?"
+            ></textarea>
+          </label>
+          <button class="primary" id="save" disabled>Meldung speichern</button>
+          <button type="button" id="cancel">Abbrechen</button>
+        </form>
+        <p id="notice" role="status"></p>
+        <small id="netz"></small>
+      </aside>
+      <div id="map" aria-label="Karte von Karlsruhe"></div>
+    </main>
+    <script src="js/karte.js"></script>
+    <script src="js/demo.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/radnetz.js"></script>
+    <script src="js/funktion.js"></script>
+    <script src="js/hotspots.js"></script>
+    <script src="js/analyse.js"></script>
+  </body>
 </html>
