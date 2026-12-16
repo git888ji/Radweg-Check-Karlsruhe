@@ -193,3 +193,219 @@ textarea {
   font-size: 14px;
   overflow-wrap: anywhere;
 }
+
+/* Die Legende bleibt zwischen Ebenenschalter und Quellenangabe. */
+#map {
+  container-type: size;
+}
+.legende {
+  color: #173733;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 1px 6px #10393444;
+  font: 13px/1.35 system-ui;
+}
+.legende summary {
+  cursor: pointer;
+  padding: 12px 15px;
+  font-weight: 700;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.legende summary::-webkit-details-marker {
+  display: none;
+}
+.legende summary::after {
+  content: "";
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
+  border: solid #106758;
+  border-width: 2px 2px 0 0;
+  transform: rotate(-45deg);
+}
+.legende[open] summary::after {
+  transform: rotate(135deg);
+}
+.legende-inhalt {
+  width: min(278px, 100cqw - 24px);
+  max-height: min(510px, max(68px, 100cqh - 180px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 15px 10px;
+}
+.legende section {
+  border-top: 1px solid #d5dfda;
+  padding: 9px 0;
+}
+.legende h2 {
+  margin: 0 0 5px;
+  color: #106758;
+  font-size: 13px;
+}
+.zeichen {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+}
+.zeichen i {
+  justify-self: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.zeichen .blass {
+  opacity: 0.4;
+}
+.zeichen .ring, .zeichen .radius {
+  background: transparent;
+  border: 2px solid;
+  width: 16px;
+  height: 16px;
+}
+.zeichen .radius {
+  background: #12675333;
+  width: 20px;
+  height: 20px;
+}
+.zeichen .linie {
+  width: 100%;
+  height: 0;
+  background: none;
+  border-radius: 0;
+  border-top: 4px solid;
+}
+.zeichen .gestrichelt {
+  border-top-style: dashed;
+}
+.zeichen .dick {
+  border-top-width: 7px;
+}
+.legende-wahl:not([hidden]) {
+  display: flex;
+  position: sticky;
+  top: 0;
+  background: #e2eee8;
+  border-radius: 8px;
+  padding: 3px;
+  margin-bottom: 8px;
+  z-index: 1;
+}
+.legende-wahl button {
+  border: none;
+  border-radius: 6px;
+  padding: 8px 0;
+  margin: 0;
+  background: transparent;
+}
+.legende-wahl [aria-pressed="true"] {
+  color: white;
+  background: #106758;
+}
+.legende .zeichen + h2 {
+  margin-top: 12px;
+}
+@container (height < 275px) {
+  .leaflet-top.leaflet-right:has(~ .leaflet-bottom .legende[open]) {
+    visibility: hidden;
+  }
+  .legende-inhalt {
+    max-height: max(75px, 100cqh - 105px);
+  }
+}
+
+/* Auswertung */
+#ansichten:not([hidden]) {
+  display:flex;
+  background:#e2eee8;
+  padding:4px;
+  margin-bottom:18px;
+  border-radius:12px;
+}
+#ansichten button {
+  background:transparent;
+  margin:0;
+  border:0;
+  padding:9px 0;
+  font-size:15px;
+}
+#ansichten [aria-pressed=true] {
+  background:#106758;
+  color:white;
+}
+#analyse h1 { margin-bottom:6px; }
+#analyse h2 { font-size:16px; margin:20px 0 9px; line-height:1.28; }
+.muster {
+  display:flex;
+  gap:9px;
+  align-items:center;
+  cursor:pointer;
+  margin:4px 0;
+  padding:6px 0;
+}
+.muster input { accent-color:#106758; width:17px; height:17px; margin:0; }
+.a-info, .a-demo, .methode {
+  font-size:13px;
+  line-height:1.45;
+  color:#49615a;
+  margin:6px 0 14px;
+}
+.a-demo { background:#fff0cd; color:#68451b; padding:10px; border-radius:8px; }
+.a-zahlen {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  border-radius:12px;
+  background:#103934;
+  color:#fff;
+  text-align:center;
+  font-size:13px;
+  padding:14px 0;
+}
+.a-zahlen div + div { border-left:1px solid #ffffff36; }
+.a-zahlen b { display:block; font-size:23px; color:#b9ef85; }
+.a-skala { display:flex; flex-wrap:wrap; gap:5px 12px; font-size:12px; margin:10px 0 14px; }
+.a-skala span::before {
+  content:"";
+  display:inline-block;
+  background:var(--stufe);
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  margin-right:5px;
+}
+.a-zeile {
+  display:grid;
+  grid-template-columns:1fr auto auto;
+  align-items:center;
+  gap:4px 8px;
+  font-size:14px;
+  text-align:left;
+  overflow-wrap:anywhere;
+}
+.a-zeile b { white-space:nowrap; font-variant-numeric:tabular-nums; }
+button.a-zeile span:last-child { color:#106758; }
+.a-zeile.a-aktiv { background:#deefe6; }
+div.a-zeile { margin-bottom:8px; grid-template-columns:1fr auto; }
+.a-balken { grid-column:1/-1; height:5px; border-radius:3px; }
+.methode { border-top:1px solid #d5dfda; padding-top:14px; }
+.methode summary { font-weight:700; color:#106758; cursor:pointer; padding:5px 0; }
+.hotspot span {
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  width:100%;
+  height:100%;
+  font:700 16px system-ui;
+  border:3px solid white;
+  box-shadow:0 2px 9px #132f3466;
+}
+.analyse-aktiv .leaflet-radnetz-pane { opacity:0.32; }
+@media (max-width:700px) {
+  #ansichten:not([hidden]) { margin-bottom:8px; }
+  .a-zahlen { padding:8px 0; }
+}

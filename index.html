@@ -25,6 +25,21 @@
     </header>
     <main>
       <aside>
+        <nav id="ansichten" aria-label="Kartenansicht">
+          <button id="meldungenTab" aria-pressed="true">Meldungen</button>
+          <button id="analyseTab" aria-pressed="false">Analyse</button>
+        </nav>
+        <section id="analyse" hidden>
+          <h1>Hotspots</h1>
+          <label class="muster"><input type="checkbox" id="muster"> Beispieldaten anzeigen</label>
+          <div id="ergebnis"></div>
+          <details class="methode">
+            <summary>Wie entstehen Hotspots?</summary>
+            <p>Wir zählen für jede offene Meldung alle offenen Meldungen bis 100 m Luftlinie, einschließlich der Meldung selbst. Den dichtesten Kreis wählen wir zuerst. Bei Gleichstand gewinnt die kleinste ID.</p>
+            <p>Seine Meldungen zählen wir für weitere Kreise nicht mehr mit. Wir wiederholen das, bis kein Kreis mehr mindestens drei Meldungen enthält. Kreise können sich überschneiden.</p>
+            <p>Die Schwellen sind für dieses Projekt gewählt. Meldehäufigkeit hängt auch von Nutzung und Meldeverhalten ab. Sie misst kein Unfallrisiko.</p>
+          </details>
+        </section>
         <section id="overview">
           <h1>Meldungen</h1>
           <button id="new" class="primary">＋ Problem melden</button>
@@ -74,5 +89,7 @@
     <script src="js/api.js"></script>
     <script src="js/radnetz.js"></script>
     <script src="js/funktion.js"></script>
+    <script src="js/hotspots.js"></script>
+    <script src="js/analyse.js"></script>
   </body>
 </html>

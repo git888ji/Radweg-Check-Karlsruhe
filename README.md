@@ -33,3 +33,15 @@ Beim Setzen eines Meldepunkts und beim Öffnen einer Meldung sucht die Karte im 
 Die Funktion in `js/radnetz.js` zerlegt LineString und MultiLineString in Segmente. Sie filtert räumlich vor, rechnet lokal in Meter um und bestimmt für jedes Kandidatensegment den kürzesten Abstand zum Klick. Gespeichert wird der ursprüngliche Standort. Die Zuordnung wird beim Öffnen neu berechnet und kann sich mit den städtischen Daten ändern. Bei einem Ausfall des Netzdienstes bleibt das Melden möglich. Die separate Umkreissuche prüft weiterhin die ursprüngliche Position.
 
 Geometrietests mit Node.js aus dem Projektordner ausführen: `node --test tests/radnetz.test.cjs`.
+
+## Analyse und Vorführung
+
+Unter „Analyse“ zählt die Karte alle offenen Meldungen unabhängig von den Listenfiltern. Der Prozentwert „Behoben“ bezieht sich auf alle gespeicherten Meldungen. Bei jeder eigenen Änderung lädt die Anwendung den Bestand erneut. Änderungen anderer Geräte werden nach einem Neuladen sichtbar.
+
+Die Analyse nutzt die gemeldeten Punkte. Für jede offene Meldung zählt sie die offenen Punkte im Umkreis von 100 m einschließlich des Mittelpunkts mit Leaflets Luftlinienentfernung. Der größte Treffer wird zuerst gewählt, bei Gleichstand die kleinste ID. Seine Punkte werden aus allen weiteren Gruppen entfernt. Das Verfahren endet, sobald weniger als drei Treffer pro Kreis bleiben. Das verhindert Doppelzählungen, kann aber die Aufteilung überlappender Gruppen beeinflussen. Zwei Mitglieder eines Kreises können bis zu 200 m auseinanderliegen. Gelb bedeutet 3–4, Orange 5–7 und Rot mindestens 8 offene Meldungen. Das sind selbst gewählte Schwellen für die Vorführung. Weder Verkehrsaufkommen noch Unfallzahlen werden berücksichtigt.
+
+Die Straßenrangliste zählt auch einzelne offene Meldungen. Sie nutzt den Namen des nächsten Radnetzsegments bis 30 m. Straßenlänge und Nutzung werden nicht gewichtet. Die fünf häufigsten Straßennamen und die Hotspots lassen sich anklicken. Ohne Netzdienst funktionieren Punkte, Gruppierung und Statistik weiterhin.
+
+„Beispieldaten anzeigen“ ersetzt nur die Analyseansicht vorübergehend durch 23 fiktive Einträge. 18 sind offen, fünf behoben. Die Gruppen enthalten 8, 5 und 3 Meldungen. Zwei Punkte bleiben einzeln. Namen sind erfunden. Beim Wechsel zu „Meldungen“ endet die Simulation. Die Datenbank und die lokale Demo bleiben unverändert.
+
+Tests im Projektordner mit `node --test tests/*.cjs` ausführen.

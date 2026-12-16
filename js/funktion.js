@@ -169,6 +169,7 @@ async function laden() {
     const result = await abfragen();
     if (id !== ladung) return;
     daten = result;
+    map.fire("meldungenbereit");
     anzeigen();
     el("notice").textContent = "";
   } catch (e) {
@@ -184,6 +185,7 @@ function formular(aktiv) {
   el("abschnitt").textContent = "";
   auswahl.clearLayers();
   map.closePopup();
+  el("ansichten").hidden = aktiv;
   el("overview").hidden = aktiv;
   el("form").hidden = !aktiv;
   el("form").reset();
@@ -284,7 +286,6 @@ el("form").onsubmit = async (e) => {
     controls.forEach((c) => (c.disabled = false));
   }
 };
-laden();
 
 map.createPane("radnetzPane");
 // ---------- Radnetz ----------
@@ -336,6 +337,96 @@ const SCHIEBEN = [
   "Treppe mit Schiebevorrichtung",
 ];
 
+const UNBEKANNT = "#bbbbbb";
+
+// Je eine Wegart pro Linienfarbe. Die Karte und die Legende teilen sich den Stil.
+const WEGE_LEGENDE = [
+  ["Radweg", "Radweg oder Fahrradstraße"],
+  ["Schutzstreifen", "Radfahr- oder Schutzstreifen"],
+  ["Fuß- und Radweg gemeinsam", "Gemeinsamer Weg oder Radverkehr freigegeben"],
+  ["Auf der Fahrbahn", "Fahrbahn oder verkehrsberuhigter Bereich"],
+  ["Wirtschaftsweg", "Wirtschafts-, Verbindungs- oder sonstiger Weg"],
+  ["Bis zu 50km/h erlaubt", "Bis 50 km/h"],
+  ["Zwischen 50 und 70 km/h erlaubt", "50 bis 70 km/h"],
+  ["Mehr 70 km/h erlaubt", "Über 70 km/h"],
+  ["Treppe", "Schiebeweg oder Treppe"],
+  [null, "Wegart unbekannt"],
+];
+
+function legendeErstellen() {
+  const box = L.DomUtil.create("details", "legende");
+  const kopf = L.DomUtil.create("summary", "", box);
+  kopf.textContent = "Legende";
+  const inhalt = L.DomUtil.create("div", "legende-inhalt", box);
+  inhalt.tabIndex = 0;
+  L.DomEvent.disableClickPropagation(box);
+  L.DomEvent.disableScrollPropagation(box);
+  box.addEventListener("keydown", (event) => {
+    event.stopPropagation();
+    if (event.key === "Escape") {
+      box.open = false;
+      kopf.focus();
+    }
+  });
+
+  const wahl = L.DomUtil.create("div", "legende-wahl", inhalt);
+  const meldungen = L.DomUtil.create("section", "", inhalt);
+  const netz = L.DomUtil.create("section", "", inhalt);
+  function schalter(text, teil) {
+    const taste = L.DomUtil.create("button", "", wahl);
+    taste.type = "button";
+    taste.textContent = text;
+    taste.onclick = () => anzeigen(teil);
+    return taste;
+  }
+  const punkteTaste = schalter("Meldungen", meldungen);
+  const netzTaste = schalter("Radnetz", netz);
+  function anzeigen(teil) {
+    meldungen.hidden = teil !== meldungen;
+    netz.hidden = teil !== netz;
+    punkteTaste.setAttribute("aria-pressed", String(!meldungen.hidden));
+    netzTaste.setAttribute("aria-pressed", String(!netz.hidden));
+    inhalt.scrollTop = 0;
+  }
+  wahl.hidden = true;
+  anzeigen(meldungen);
+
+  function eintrag(teil, text, farbe, klasse = "") {
+    const zeile = L.DomUtil.create("div", "zeichen", teil);
+    const symbol = L.DomUtil.create("i", klasse, zeile);
+    symbol.style.color = farbe;
+    symbol.setAttribute("aria-hidden", "true");
+    zeile.append(text);
+  }
+
+  L.DomUtil.create("h2", "", meldungen).textContent = "Problemkategorien";
+  for (const k of Object.values(KATEGORIEN))
+    eintrag(meldungen, k.label, k.farbe);
+  L.DomUtil.create("h2", "", meldungen).textContent = "Status auf der Karte";
+  eintrag(meldungen, "Offen", "#173733");
+  eintrag(meldungen, "Behoben", "#173733", "blass");
+  L.DomUtil.create("h2", "", meldungen).textContent = "Standortauswahl";
+  eintrag(meldungen, "Suchradius · 30 m", "#126753", "radius");
+  eintrag(meldungen, "Mögliches Duplikat", "#c34c18", "ring");
+
+  L.DomUtil.create("h2", "", netz).textContent = "Wegarten und Markierung";
+  eintrag(netz, "Nächster Abschnitt", "#103934", "linie dick");
+  for (const [wegart, text] of WEGE_LEGENDE) {
+    const art = SCHIEBEN.includes(wegart) ? "linie gestrichelt" : "linie";
+    eintrag(netz, text, WEGART_FARBEN[wegart] || UNBEKANNT, art);
+  }
+  map.on("layeradd layerremove", (event) => {
+    if (event.layer !== radnetzLayer) return;
+    wahl.hidden = !map.hasLayer(radnetzLayer);
+    if (wahl.hidden) anzeigen(meldungen);
+  });
+  return box;
+}
+
+const legende = L.control({ position: "bottomright" });
+legende.onAdd = legendeErstellen;
+legende.addTo(map);
+
 function ladeRadnetzLayer(daten) {
   map.getPane("radnetzPane").style.zIndex = 380;
 
@@ -344,7 +435,7 @@ function ladeRadnetzLayer(daten) {
     style: function (feature) {
       const wegart = feature.properties.wegart;
       return {
-        color: WEGART_FARBEN[wegart] || "#bbbbbb", // unbekannt / null
+        color: WEGART_FARBEN[wegart] || UNBEKANNT, // unbekannt / null
         weight: 3,
         opacity: 0.8,
         dashArray: SCHIEBEN.includes(wegart) ? "4 6" : null,
@@ -366,9 +457,11 @@ function ladeRadnetzLayer(daten) {
           esc(p.belag || "unbekannt"),
       );
     },
-  }).addTo(map);
+  });
+  radnetzLayer.addTo(map);
 
   naechsterAbschnitt = RadnetzSuche.vorbereiten(daten.features);
+  map.fire("netzbereit");
   map.on("overlayadd overlayremove", aktualisiereZuordnung);
   aktualisiereZuordnung();
 
@@ -381,12 +474,20 @@ function ladeRadnetzLayer(daten) {
   map.attributionControl.addAttribution("Radnetz: Stadt Karlsruhe, CC BY 4.0");
 }
 
-ladeRadnetz()
+function ladeNetzdaten() {
+  return ladeRadnetz()
   .then(ladeRadnetzLayer)
   .catch(() => {
+    map.fire("netzfehler");
     netzStatus =
       "Keine Zuordnung möglich. Der gewählte Standort bleibt erhalten.";
     aktualisiereZuordnung();
     el("netz").textContent =
       "Das städtische Radnetz ist gerade nicht verfügbar.";
   });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  laden();
+  ladeNetzdaten();
+});
